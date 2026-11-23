@@ -227,14 +227,51 @@
                 </p>
             </div>
 
-            <!-- Quick Link to Reports -->
-            <a href="{{ route('reports.index') }}"
-               class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md shadow-purple-600/30 flex items-center gap-2 transition-all w-fit">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-                <span>Buka Laporan Penjualan Lengkap</span>
-            </a>
+            <!-- Quick Link to Reports & Suppliers -->
+            <div class="flex flex-wrap items-center gap-3">
+                @if(($pendingRestockCount ?? 0) > 0)
+                    <a href="{{ route('stock.index') }}"
+                       class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-xs shadow-md flex items-center gap-2 transition-all">
+                        <span>🔔 {{ $pendingRestockCount }} Request Restock Admin</span>
+                    </a>
+                @endif
+                <a href="{{ route('suppliers.index') }}"
+                   class="px-4 py-2.5 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white font-bold text-xs shadow-md flex items-center gap-2 transition-all">
+                    <span>Beli Stok Supplier</span>
+                </a>
+                <a href="{{ route('reports.index') }}"
+                   class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-md shadow-purple-600/30 flex items-center gap-2 transition-all w-fit">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                    <span>Laporan Omset & Laba Bersih</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Executive Profit Summary Strip -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-5 rounded-3xl border border-gray-200/80 shadow-xs">
+                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Total Omset Penjualan</span>
+                <h3 class="text-2xl font-black text-gray-900 mt-1">
+                    Rp {{ number_format($salesReport['total_revenue'] ?? 0, 0, ',', '.') }}
+                </h3>
+                <p class="text-[11px] text-gray-500 mt-1">Omset Produk: Rp {{ number_format($salesReport['total_product_revenue'] ?? 0, 0, ',', '.') }}</p>
+            </div>
+            <div class="bg-white p-5 rounded-3xl border border-gray-200/80 shadow-xs">
+                <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Total Modal Produk Terjual (HPP)</span>
+                <h3 class="text-2xl font-black text-amber-700 mt-1">
+                    Rp {{ number_format($salesReport['total_cogs'] ?? 0, 0, ',', '.') }}
+                </h3>
+                <p class="text-[11px] text-amber-700 font-semibold mt-1">Belanja Supplier: Rp {{ number_format($salesReport['total_supplier_spend'] ?? 0, 0, ',', '.') }}</p>
+            </div>
+            <div class="bg-white p-5 rounded-3xl border border-emerald-200 bg-emerald-50/30 shadow-xs">
+                <span class="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider">Pendapatan Bersih (Net Profit)</span>
+                <h3 class="text-2xl font-black text-emerald-700 mt-1">
+                    Rp {{ number_format($salesReport['total_net_profit'] ?? 0, 0, ',', '.') }}
+                </h3>
+                <p class="text-[11px] text-emerald-800 font-extrabold mt-1">Margin Laba: {{ $salesReport['profit_margin_percentage'] ?? 0 }}%</p>
+            </div>
         </div>
 
         <!-- Branch Summary Cards -->
@@ -290,6 +327,7 @@
                             </div>
                             <div class="text-right">
                                 <p class="font-black text-gray-900">Rp {{ number_format($tp['revenue'], 0, ',', '.') }}</p>
+                                <p class="text-[10px] font-extrabold text-emerald-600">Laba: +Rp {{ number_format($tp['net_profit'] ?? 0, 0, ',', '.') }}</p>
                             </div>
                         </div>
                     @empty

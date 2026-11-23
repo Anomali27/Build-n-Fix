@@ -635,14 +635,19 @@ class Order extends Model
             }
         }
 
-        // Top 5 selling products aggregated from order_items
-        $topProducts = OrderItem::query()
+        // Top selling & per-product profitability breakdown aggregated from order_items
+        $productProfits = OrderItem::query()
             ->select([
+                'order_items.product_id',
                 'order_items.product_name',
                 'order_items.product_unit',
+                DB::raw('MAX(order_items.product_sku) as sku'),
                 DB::raw('MAX(categories.name) as category_name'),
                 DB::raw('SUM(order_items.quantity) as sold_qty'),
                 DB::raw('SUM(order_items.subtotal) as revenue'),
+                DB::raw('SUM(order_items.quantity * CASE WHEN order_items.unit_cost > 0 THEN order_items.unit_cost WHEN products.cost_price > 0 THEN products.cost_price ELSE ROUND(order_items.unit_price * 0.78, -2) END) as total_cost'),
+                DB::raw('ROUND(AVG(order_items.unit_price)) as avg_sell_price'),
+                DB::raw('ROUND(AVG(CASE WHEN order_items.unit_cost > 0 THEN order_items.unit_cost WHEN products.cost_price > 0 THEN products.cost_price ELSE ROUND(order_items.unit_price * 0.78, -2) END)) as avg_cost_price'),
             ])
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
             ->leftJoin('products', 'products.id', '=', 'order_items.product_id')
@@ -651,18 +656,45 @@ class Order extends Model
             ->where('orders.order_status', '!=', 'cancelled')
             ->whereBetween('orders.created_at', [$startDate, $endDate])
             ->when($selectedBranchModel, fn ($q) => $q->where('orders.branch_id', $selectedBranchModel->id))
-            ->groupBy('order_items.product_name', 'order_items.product_unit')
+            ->groupBy('order_items.product_id', 'order_items.product_name', 'order_items.product_unit')
             ->orderByDesc('revenue')
-            ->limit(5)
             ->get()
-            ->map(fn ($row): array => [
-                'name' => $row->product_name,
-                'category' => $row->category_name ?? 'Material Bangunan',
-                'unit' => $row->product_unit ?? 'Unit',
-                'sold_qty' => (int) $row->sold_qty,
-                'revenue' => (int) $row->revenue,
-            ])
-            ->all();
+            ->map(function ($row): array {
+                $revenue = (int) $row->revenue;
+                $totalCost = (int) $row->total_cost;
+                $netProfit = $revenue - $totalCost;
+                $margin = $revenue > 0 ? round(($netProfit / $revenue) * 100, 1) : 0.0;
+
+                return [
+                    'product_id' => $row->product_id,
+                    'sku' => $row->sku ?? '-',
+                    'name' => $row->product_name,
+                    'category' => $row->category_name ?? 'Material Bangunan',
+                    'unit' => $row->product_unit ?? 'Unit',
+                    'sold_qty' => (int) $row->sold_qty,
+                    'avg_sell_price' => (int) $row->avg_sell_price,
+                    'avg_cost_price' => (int) $row->avg_cost_price,
+                    'revenue' => $revenue,
+                    'total_cost' => $totalCost,
+                    'net_profit' => $netProfit,
+                    'margin_percentage' => $margin,
+                ];
+            })
+            ->values();
+
+        $topProducts = $productProfits->take(5)->all();
+        $totalCogs = (int) $productProfits->sum('total_cost');
+        $totalProductRevenue = (int) $productProfits->sum('revenue');
+        $totalNetProfit = $totalProductRevenue - $totalCogs;
+        $profitMarginPercentage = $totalProductRevenue > 0
+            ? round(($totalNetProfit / $totalProductRevenue) * 100, 1)
+            : 0.0;
+
+        $totalSupplierSpend = (int) StockProcurement::query()
+            ->where('status', StockProcurement::STATUS_COMPLETED)
+            ->whereBetween('created_at', [$startDate, $endDate])
+            ->when($selectedBranchModel, fn (Builder $q) => $q->where('branch_id', $selectedBranchModel->id))
+            ->sum('total_cost');
 
         $periodLabel = match ($period) {
             'this_month' => 'Bulan '.$now->format('M Y'),
@@ -678,6 +710,11 @@ class Order extends Model
             'months' => $months,
             'daily_labels' => $dailyLabels,
             'total_revenue' => $totalRevenue,
+            'total_product_revenue' => $totalProductRevenue,
+            'total_cogs' => $totalCogs,
+            'total_net_profit' => $totalNetProfit,
+            'profit_margin_percentage' => $profitMarginPercentage,
+            'total_supplier_spend' => $totalSupplierSpend,
             'total_transactions' => $totalTransactions,
             'avg_order_value' => $avgOrderValue,
             'top_branch_name' => $topBranchName,
@@ -688,6 +725,7 @@ class Order extends Model
             'monthly_datasets' => $monthlyDatasets,
             'daily_datasets' => $dailyDatasets,
             'top_products' => $topProducts,
+            'product_profits' => $productProfits->all(),
         ];
     }
 }

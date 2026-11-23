@@ -7,7 +7,7 @@
     <nav class="flex items-center gap-2 text-xs font-semibold text-gray-500 mb-6">
         <a href="{{ route('dashboard') }}" class="hover:text-[#F97316] transition-colors">Dashboard</a>
         <span class="text-gray-400">&gt;</span>
-        <span class="text-[#F97316] font-bold">Laporan Penjualan</span>
+        <span class="text-[#F97316] font-bold">Laporan Penjualan & Laba Bersih</span>
     </nav>
 
     <!-- 2. PAGE HEADER -->
@@ -15,7 +15,7 @@
         <div>
             <div class="flex items-center gap-2 mb-1">
                 <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-[11px] uppercase tracking-wider">
-                    Financial & Sales Analytics
+                    Financial, COGS & Profit Analytics
                 </span>
                 <span class="text-xs text-gray-400">•</span>
                 <span class="text-xs text-gray-500 font-semibold">
@@ -23,10 +23,10 @@
                 </span>
             </div>
             <h1 class="text-2xl md:text-3xl font-black text-gray-900 tracking-tight">
-                Laporan Penjualan
+                Laporan Omset & Pendapatan Bersih
             </h1>
             <p class="text-xs md:text-sm text-gray-500 mt-1">
-                Analisis omset penjualan, perbandingan performa cabang, dan tren harian langsung dari transaksi MySQL.
+                Analisis omset penjualan kotor, harga modal (HPP) dari supplier, serta laba bersih masing-masing produk yang terjual.
             </p>
         </div>
 
@@ -53,40 +53,44 @@
         </form>
     </div>
 
-    <!-- 3. TOP KPI CARDS -->
+    <!-- 3. TOP KPI CARDS (OMSET, MODAL HPP, PENDAPATAN BERSIH, TRANSAKSI) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
         <div class="bg-white p-5 rounded-3xl border border-gray-200/80 shadow-xs flex flex-col justify-between">
             <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Total Omset Penjualan</span>
             <h3 class="text-2xl font-black text-gray-900 mt-2">
                 Rp {{ number_format($total_revenue, 0, ',', '.') }}
             </h3>
-            <p class="text-[11px] text-emerald-600 font-bold mt-2">
-                Periode: {{ $period_label }}
+            <p class="text-[11px] text-gray-500 font-semibold mt-2">
+                Omset Produk: Rp {{ number_format($total_product_revenue ?? $total_revenue, 0, ',', '.') }}
             </p>
         </div>
 
         <div class="bg-white p-5 rounded-3xl border border-gray-200/80 shadow-xs flex flex-col justify-between">
-            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Volume Transaksi</span>
-            <h3 class="text-2xl font-black text-gray-900 mt-2">
-                {{ number_format($total_transactions, 0, ',', '.') }} Transaksi
+            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Total Modal Terjual (HPP)</span>
+            <h3 class="text-2xl font-black text-amber-700 mt-2">
+                Rp {{ number_format($total_cogs ?? 0, 0, ',', '.') }}
             </h3>
-            <p class="text-[11px] text-gray-500 mt-2">Pesanan terbayar (paid)</p>
+            <p class="text-[11px] text-amber-700 font-semibold mt-2">
+                Belanja Stok Supplier: Rp {{ number_format($total_supplier_spend ?? 0, 0, ',', '.') }}
+            </p>
+        </div>
+
+        <div class="bg-white p-5 rounded-3xl border border-emerald-200 bg-emerald-50/30 shadow-xs flex flex-col justify-between">
+            <span class="text-[10px] font-extrabold text-emerald-700 uppercase tracking-wider">Pendapatan Bersih (Laba)</span>
+            <h3 class="text-2xl font-black text-emerald-700 mt-2">
+                Rp {{ number_format($total_net_profit ?? 0, 0, ',', '.') }}
+            </h3>
+            <p class="text-[11px] text-emerald-800 font-extrabold mt-2">
+                Margin Laba: {{ $profit_margin_percentage ?? 0 }}% dari omset produk
+            </p>
         </div>
 
         <div class="bg-white p-5 rounded-3xl border border-gray-200/80 shadow-xs flex flex-col justify-between">
-            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Rata-rata Nilai Order (AOV)</span>
-            <h3 class="text-2xl font-black text-gray-900 mt-2">
-                Rp {{ number_format($avg_order_value, 0, ',', '.') }}
-            </h3>
-            <p class="text-[11px] text-blue-600 font-bold mt-2">Rata-rata per pesanan</p>
-        </div>
-
-        <div class="bg-white p-5 rounded-3xl border border-gray-200/80 shadow-xs flex flex-col justify-between">
-            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Cabang Kontribusi Tertinggi</span>
+            <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Volume & Kontribusi Tertinggi</span>
             <h3 class="text-2xl font-black text-[#F97316] mt-2">
-                {{ $top_branch_name }}
+                {{ number_format($total_transactions, 0, ',', '.') }} Order
             </h3>
-            <p class="text-[11px] text-gray-500 mt-2">{{ $top_branch_share }}% dari total omset</p>
+            <p class="text-[11px] text-gray-500 mt-2">Top: {{ $top_branch_name }} ({{ $top_branch_share }}%)</p>
         </div>
     </div>
 
@@ -167,47 +171,74 @@
 
     </div>
 
-    <!-- 6. TOP SELLING PRODUCTS TABLE -->
+    <!-- 6. PER-PRODUCT REVENUE, COGS & NET PROFIT BREAKDOWN TABLE -->
     <div class="bg-white rounded-3xl border border-gray-200/80 shadow-xs overflow-hidden">
-        <div class="p-6 border-b border-gray-100">
-            <h3 class="font-black text-base text-gray-900">Produk Terlaris Berdasarkan Omset</h3>
-            <p class="text-xs text-gray-500 mt-0.5">Top 5 material dengan kontribusi omset terbesar ({{ $period_label }})</p>
+        <div class="p-6 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <h3 class="font-black text-base text-gray-900">Rincian Omset, Modal & Pendapatan Bersih per Produk</h3>
+                <p class="text-xs text-gray-500 mt-0.5">Perhitungan omset kotor dikurangi harga modal pembelian supplier (HPP) untuk setiap produk yang terjual ({{ $period_label }})</p>
+            </div>
+            @if($role === 'owner')
+                <a href="{{ route('suppliers.index') }}" class="text-xs font-bold text-[#F97316] hover:underline">
+                    Kelola Pembelian & Modal Supplier &rarr;
+                </a>
+            @endif
         </div>
 
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
                 <thead>
-                    <tr class="bg-gray-50 text-gray-400 font-bold uppercase text-[10px]">
+                    <tr class="bg-gray-50 text-gray-400 font-bold uppercase text-[10px] border-b border-gray-100">
                         <th class="py-3.5 px-6">Peringkat & Produk</th>
-                        <th class="py-3.5 px-4">Kategori</th>
                         <th class="py-3.5 px-4 text-center">Unit Terjual</th>
-                        <th class="py-3.5 px-6 text-right">Total Pendapatan</th>
+                        <th class="py-3.5 px-4 text-right">Harga Modal / Unit</th>
+                        <th class="py-3.5 px-4 text-right">Harga Jual / Unit</th>
+                        <th class="py-3.5 px-4 text-right">Total Omset</th>
+                        <th class="py-3.5 px-4 text-right">Total Modal (HPP)</th>
+                        <th class="py-3.5 px-6 text-right">Pendapatan Bersih (Laba)</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100">
-                    @forelse($top_products as $idx => $tp)
+                    @forelse($product_profits ?? $top_products as $idx => $tp)
                         <tr class="hover:bg-gray-50/80 transition-colors">
                             <td class="py-4 px-6">
                                 <div class="flex items-center gap-3">
-                                    <span class="w-6 h-6 rounded-full {{ $idx === 0 ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700' }} font-black text-xs flex items-center justify-center">
+                                    <span class="w-6 h-6 rounded-full {{ $idx === 0 ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700' }} font-black text-xs flex items-center justify-center shrink-0">
                                         {{ $idx + 1 }}
                                     </span>
-                                    <span class="font-extrabold text-gray-900 text-sm">{{ $tp['name'] }}</span>
+                                    <div>
+                                        <span class="font-extrabold text-gray-900 text-sm block">{{ $tp['name'] }}</span>
+                                        <span class="text-[11px] text-gray-400 font-semibold">{{ $tp['category'] }} • {{ $tp['sku'] ?? '' }}</span>
+                                    </div>
                                 </div>
-                            </td>
-                            <td class="py-4 px-4 font-semibold text-gray-600">
-                                {{ $tp['category'] }}
                             </td>
                             <td class="py-4 px-4 text-center font-bold text-gray-800">
                                 {{ number_format($tp['sold_qty'], 0, ',', '.') }} {{ $tp['unit'] ?? 'Unit' }}
                             </td>
-                            <td class="py-4 px-6 text-right font-black text-sm text-gray-900">
+                            <td class="py-4 px-4 text-right font-semibold text-gray-600">
+                                Rp {{ number_format($tp['avg_cost_price'] ?? 0, 0, ',', '.') }}
+                            </td>
+                            <td class="py-4 px-4 text-right font-semibold text-gray-800">
+                                Rp {{ number_format($tp['avg_sell_price'] ?? 0, 0, ',', '.') }}
+                            </td>
+                            <td class="py-4 px-4 text-right font-extrabold text-gray-900">
                                 Rp {{ number_format($tp['revenue'], 0, ',', '.') }}
+                            </td>
+                            <td class="py-4 px-4 text-right font-bold text-amber-700">
+                                Rp {{ number_format($tp['total_cost'] ?? 0, 0, ',', '.') }}
+                            </td>
+                            <td class="py-4 px-6 text-right">
+                                <span class="font-black text-sm text-emerald-700 block">
+                                    +Rp {{ number_format($tp['net_profit'] ?? 0, 0, ',', '.') }}
+                                </span>
+                                <span class="text-[10px] font-extrabold text-emerald-600">
+                                    Margin {{ $tp['margin_percentage'] ?? 0 }}%
+                                </span>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="py-10 text-center text-gray-400 text-xs">
+                            <td colspan="7" class="py-10 text-center text-gray-400 text-xs">
                                 Belum ada penjualan produk tercatat pada filter periode/cabang ini.
                             </td>
                         </tr>

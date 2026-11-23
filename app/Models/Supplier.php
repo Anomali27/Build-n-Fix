@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 #[Fillable(['code', 'name', 'contact_person', 'phone', 'email', 'address', 'city', 'status', 'rating'])]
 class Supplier extends Model
@@ -29,7 +30,19 @@ class Supplier extends Model
      */
     public function products(): BelongsToMany
     {
-        return $this->belongsToMany(Product::class, 'product_supplier')->withTimestamps();
+        return $this->belongsToMany(Product::class, 'product_supplier')
+            ->withPivot('supply_price')
+            ->withTimestamps();
+    }
+
+    /**
+     * Purchase transactions fulfilled by this supplier.
+     *
+     * @return HasMany<StockProcurement, $this>
+     */
+    public function stockProcurements(): HasMany
+    {
+        return $this->hasMany(StockProcurement::class);
     }
 
     /**
@@ -43,7 +56,7 @@ class Supplier extends Model
     }
 
     /**
-     * Scope: search suppliers by name, code, PIC, or city.
+     * Scope: search suppliers by name, code, PIC, city, or supplied product name/SKU/brand/category.
      *
      * @param  Builder<Supplier>  $query
      */
@@ -54,11 +67,29 @@ class Supplier extends Model
             return;
         }
 
-        $query->where(function (Builder $q) use ($clean): void {
+        $tokens = array_values(array_filter(preg_split('/\s+/', $clean) ?: []));
+
+        $query->where(function (Builder $q) use ($clean, $tokens): void {
             $q->where('name', 'like', '%'.$clean.'%')
                 ->orWhere('code', 'like', '%'.$clean.'%')
                 ->orWhere('contact_person', 'like', '%'.$clean.'%')
-                ->orWhere('city', 'like', '%'.$clean.'%');
+                ->orWhere('city', 'like', '%'.$clean.'%')
+                ->orWhereHas('products', function (Builder $prodQuery) use ($clean, $tokens): void {
+                    $prodQuery->where(function (Builder $pq) use ($clean, $tokens): void {
+                        $pq->where('products.name', 'like', '%'.$clean.'%')
+                            ->orWhere('products.sku', 'like', '%'.$clean.'%')
+                            ->orWhere('products.brand', 'like', '%'.$clean.'%')
+                            ->orWhereHas('category', fn (Builder $cq) => $cq->where('categories.name', 'like', '%'.$clean.'%'));
+
+                        if (count($tokens) > 1) {
+                            $pq->orWhere(function (Builder $tokenQuery) use ($tokens): void {
+                                foreach ($tokens as $tok) {
+                                    $tokenQuery->orWhere('products.name', 'like', '%'.$tok.'%');
+                                }
+                            });
+                        }
+                    });
+                });
         });
     }
 

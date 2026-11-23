@@ -36,8 +36,8 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->call([
-            StockMovementSeeder::class,
             OrderSeeder::class,
+            StockMovementSeeder::class,
         ]);
     }
 }

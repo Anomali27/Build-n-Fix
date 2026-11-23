@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'size',
     'unit',
     'price',
+    'cost_price',
     'short_description',
     'description',
     'additional_info',
@@ -37,9 +38,24 @@ class Product extends Model
     {
         return [
             'price' => 'integer',
+            'cost_price' => 'integer',
             'gallery' => 'array',
             'popularity' => 'integer',
         ];
+    }
+
+    /**
+     * Effective cost price (HPP) per unit, defaulting to 78% of selling price when not set.
+     */
+    public function resolvedCostPrice(?int $sellingPrice = null): int
+    {
+        if ($this->cost_price > 0) {
+            return (int) $this->cost_price;
+        }
+
+        $basePrice = $sellingPrice !== null && $sellingPrice > 0 ? $sellingPrice : (int) $this->price;
+
+        return max(0, (int) round($basePrice * 0.78, -2));
     }
 
     /**
@@ -99,7 +115,19 @@ class Product extends Model
      */
     public function suppliers(): BelongsToMany
     {
-        return $this->belongsToMany(Supplier::class, 'product_supplier')->withTimestamps();
+        return $this->belongsToMany(Supplier::class, 'product_supplier')
+            ->withPivot('supply_price')
+            ->withTimestamps();
+    }
+
+    /**
+     * Stock procurement requests and supplier purchases for this product.
+     *
+     * @return HasMany<StockProcurement, $this>
+     */
+    public function stockProcurements(): HasMany
+    {
+        return $this->hasMany(StockProcurement::class);
     }
 
     /**

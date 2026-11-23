@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'product_image',
     'quantity',
     'unit_price',
+    'unit_cost',
     'subtotal',
 ])]
 class OrderItem extends Model
@@ -30,6 +31,7 @@ class OrderItem extends Model
         return [
             'quantity' => 'integer',
             'unit_price' => 'integer',
+            'unit_cost' => 'integer',
             'subtotal' => 'integer',
         ];
     }

@@ -6,6 +6,7 @@ use App\Models\Branch;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Product;
+use App\Models\StockProcurement;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -67,6 +68,18 @@ class DashboardController extends Controller
         $lowStockCount = $lowStockProducts->count();
         $lowStockItems = $lowStockProducts->take(5)->all();
 
+        $pendingRestockRequests = in_array($role, ['admin', 'owner'], true)
+            ? StockProcurement::query()
+                ->with(['product', 'branch', 'requester'])
+                ->pending()
+                ->orderByDesc('created_at')
+                ->limit(5)
+                ->get()
+            : collect();
+        $pendingRestockCount = in_array($role, ['admin', 'owner'], true)
+            ? StockProcurement::query()->pending()->count()
+            : 0;
+
         $salesReport = $role === 'owner'
             ? Order::buildSalesReport('all', 'this_year')
             : [];
@@ -102,6 +115,8 @@ class DashboardController extends Controller
             'recentOrders' => $recentOrders,
             'lowStockItems' => $lowStockItems,
             'lowStockCount' => $lowStockCount,
+            'pendingRestockRequests' => $pendingRestockRequests,
+            'pendingRestockCount' => $pendingRestockCount,
             'salesReport' => $salesReport,
             'customerOrders' => $customerOrders,
             'customerPayments' => $customerPayments,

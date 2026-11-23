@@ -53,6 +53,8 @@ Route::get('/categories/{category}/{product}', [ProductController::class, 'show'
 // ── Stock (Single Controller: 1 Card = 1 Produk) ──────
 Route::get('/stock', [StockController::class, 'index'])->name('stock.index');
 Route::post('/stock/adjust', [StockController::class, 'adjust'])->name('stock.adjust');
+Route::post('/stock/request-restock', [StockController::class, 'requestRestock'])->name('stock.request-restock');
+Route::post('/stock/requests/{stockProcurement}/process', [StockController::class, 'processRequest'])->name('stock.process-request');
 
 // ── Stock Movements (Single Controller) ───────────────
 Route::get('/stock-movements', [StockMovementController::class, 'index'])->name('stock-movements.index');
@@ -61,6 +63,7 @@ Route::get('/stock-movement', fn () => redirect()->route('stock-movements.index'
 // ── Suppliers (Single Controller) ─────────────────────
 Route::resource('suppliers', SupplierController::class);
 Route::post('/suppliers/{supplier}/assign-product', [SupplierController::class, 'assignProduct'])->name('suppliers.assign-product');
+Route::post('/suppliers/{supplier}/purchase', [SupplierController::class, 'purchase'])->name('suppliers.purchase');
 
 // ── Orders (Single Controller) ────────────────────────
 Route::middleware('auth')->group(function () {

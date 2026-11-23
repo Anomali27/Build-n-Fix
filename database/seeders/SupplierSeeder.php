@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\Supplier;
 use Illuminate\Database\Seeder;
@@ -9,7 +10,7 @@ use Illuminate\Database\Seeder;
 class SupplierSeeder extends Seeder
 {
     /**
-     * Seed suppliers and their initial product associations.
+     * Seed suppliers and automatically distribute all catalog products across them by category.
      */
     public function run(): void
     {
@@ -24,7 +25,7 @@ class SupplierSeeder extends Seeder
                 'city' => 'Gresik',
                 'status' => 'active',
                 'rating' => 4.9,
-                'product_ids' => [1, 2, 3, 4, 5],
+                'category_slugs' => ['semen-pasir-mortar', 'pondasi-beton', 'batu-tanah'],
             ],
             [
                 'code' => 'SUP-002',
@@ -36,7 +37,7 @@ class SupplierSeeder extends Seeder
                 'city' => 'Pontianak',
                 'status' => 'active',
                 'rating' => 4.8,
-                'product_ids' => [1, 2, 6, 7, 8, 9, 10],
+                'category_slugs' => ['kayu-papan', 'peralatan-perkakas', 'alat-keselamatan', 'elektrikal'],
             ],
             [
                 'code' => 'SUP-003',
@@ -48,7 +49,7 @@ class SupplierSeeder extends Seeder
                 'city' => 'Bogor',
                 'status' => 'active',
                 'rating' => 4.9,
-                'product_ids' => [1, 4, 11, 12],
+                'category_slugs' => ['semen-pasir-mortar', 'perekat-sealant', 'pondasi-beton'],
             ],
             [
                 'code' => 'SUP-004',
@@ -60,7 +61,7 @@ class SupplierSeeder extends Seeder
                 'city' => 'Pontianak',
                 'status' => 'active',
                 'rating' => 4.7,
-                'product_ids' => [13, 14, 15, 16, 17, 18],
+                'category_slugs' => ['besi-baja', 'atap-aksesoris', 'kaca-aluminium', 'insulation'],
             ],
             [
                 'code' => 'SUP-005',
@@ -72,7 +73,7 @@ class SupplierSeeder extends Seeder
                 'city' => 'Pontianak',
                 'status' => 'active',
                 'rating' => 4.8,
-                'product_ids' => [19, 20, 21, 22, 23, 24],
+                'category_slugs' => ['cat-finishing', 'perekat-sealant', 'insulation'],
             ],
             [
                 'code' => 'SUP-006',
@@ -84,7 +85,7 @@ class SupplierSeeder extends Seeder
                 'city' => 'Pontianak',
                 'status' => 'active',
                 'rating' => 4.6,
-                'product_ids' => [25, 26, 27, 28, 29, 30],
+                'category_slugs' => ['keramik', 'lantai', 'genteng', 'kaca-aluminium'],
             ],
             [
                 'code' => 'SUP-007',
@@ -96,22 +97,39 @@ class SupplierSeeder extends Seeder
                 'city' => 'Bekasi',
                 'status' => 'active',
                 'rating' => 4.9,
-                'product_ids' => [31, 32, 33, 34, 35],
+                'category_slugs' => ['pipa-plumbing', 'tangki-air-pompa', 'elektrikal'],
             ],
         ];
 
+        $categoryMap = Category::pluck('id', 'slug');
+
         foreach ($suppliers as $data) {
-            $productIds = $data['product_ids'];
-            unset($data['product_ids']);
+            $categorySlugs = $data['category_slugs'];
+            unset($data['category_slugs']);
 
             $supplier = Supplier::updateOrCreate(
                 ['code' => $data['code']],
                 $data
             );
 
-            $existingProductIds = Product::whereIn('id', $productIds)->pluck('id')->all();
-            if ($existingProductIds !== []) {
-                $supplier->products()->syncWithoutDetaching($existingProductIds);
+            $categoryIds = collect($categorySlugs)
+                ->map(fn (string $slug) => $categoryMap->get($slug))
+                ->filter()
+                ->values()
+                ->all();
+
+            $matchingProducts = Product::query()
+                ->when($categoryIds !== [], fn ($q) => $q->whereIn('category_id', $categoryIds))
+                ->get();
+
+            if ($matchingProducts->isNotEmpty()) {
+                $pivotData = [];
+                foreach ($matchingProducts as $prod) {
+                    $pivotData[$prod->id] = [
+                        'supply_price' => $prod->resolvedCostPrice(),
+                    ];
+                }
+                $supplier->products()->sync($pivotData);
             }
         }
     }

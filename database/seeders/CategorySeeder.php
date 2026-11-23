@@ -82,7 +82,7 @@ class CategorySeeder extends Seeder
                 'name' => 'Keramik',
                 'description' => 'Keramik lantai & dinding bermotif elegan, keramik kamar mandi, keramik dapur, dan lis keramik berkualitas.',
                 'status' => 'active',
-                'image' => 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=600&auto=format&fit=crop&q=80',
+                'image' => '/images/products/lantai-dan-keramik/keramik-lantai-60-60-cm/lantai-dan-keramik-keramik-lantai-60-60-cm-01-main.jpg',
                 'popular_rank' => 9,
             ],
             [

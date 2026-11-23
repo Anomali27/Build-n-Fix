@@ -8,7 +8,7 @@ class AssignProductRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->role === 'admin';
+        return in_array($this->user()?->role, ['admin', 'owner'], true);
     }
 
     /**
@@ -18,6 +18,7 @@ class AssignProductRequest extends FormRequest
     {
         return [
             'product_id' => ['required', 'integer', 'exists:products,id'],
+            'supply_price' => ['nullable', 'integer', 'min:0'],
         ];
     }
 }

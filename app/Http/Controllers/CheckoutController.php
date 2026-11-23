@@ -320,6 +320,7 @@ class CheckoutController extends Controller
                             'product_image' => $product->image,
                             'quantity' => $cartItem->quantity,
                             'unit_price' => $payload['unit_price'],
+                            'unit_cost' => $product->resolvedCostPrice((int) $payload['unit_price']),
                             'subtotal' => $payload['subtotal'],
                         ]);
 
