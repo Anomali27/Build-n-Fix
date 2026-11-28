@@ -12,12 +12,10 @@ class CheckRole
     /**
      * Handle an incoming request.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
-     * @param  string  $roles  Comma‑separated list of allowed roles
-     * @return mixed
+     * @param  Closure(Request): (Response)  $next
+     * @param  string  $roles  Comma-separated list of allowed roles
      */
-    public function handle(Request $request, Closure $next, string $roles)
+    public function handle(Request $request, Closure $next, string $roles): Response
     {
         // If the user is not authenticated, redirect to login (or abort)
         if (! Auth::check()) {
@@ -25,10 +23,8 @@ class CheckRole
         }
 
         $user = Auth::user();
-        // Assuming the User model has a "role" attribute (string) or a method "hasRole"
         $allowed = array_map('trim', explode(',', $roles));
 
-        // Support both a simple "role" attribute and a Spatie‑like hasRole() method.
         $hasRole = false;
         if (method_exists($user, 'hasRole')) {
             foreach ($allowed as $role) {
@@ -38,16 +34,13 @@ class CheckRole
                 }
             }
         } else {
-            // Fallback to a plain "role" column on the users table
             $hasRole = in_array($user->role, $allowed, true);
         }
 
         if (! $hasRole) {
-            // You can customize the response – abort with 403 or redirect.
             abort(Response::HTTP_FORBIDDEN, 'You do not have permission to access this resource.');
         }
 
         return $next($request);
     }
 }
-?>

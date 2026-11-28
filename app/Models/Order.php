@@ -39,12 +39,19 @@ use Illuminate\Support\Str;
 class Order extends Model
 {
     public const STATUS_MENUNGGU_DIPROSES = 'menunggu_diproses';
+
     public const STATUS_SEDANG_DISIAPKAN = 'sedang_disiapkan';
+
     public const STATUS_SEDANG_DIKEMAS = 'sedang_dikemas';
+
     public const STATUS_SIAP_DIKIRIM = 'siap_dikirim';
+
     public const STATUS_SEDANG_DIANTAR = 'sedang_diantar';
+
     public const STATUS_SIAP_DIAMBIL = 'siap_diambil';
+
     public const STATUS_PESANAN_SELESAI = 'pesanan_selesai';
+
     public const STATUS_CANCELLED = 'cancelled';
 
     /**
@@ -272,17 +279,17 @@ class Order extends Model
             'created_at_formatted' => $this->created_at?->format('d M Y, H:i') ?? '',
             'timeline' => $this->trackingTimeline(),
             'allowed_statuses' => $this->allowedStatuses(),
-            'status_histories' => $this->statusHistories->map(fn (OrderStatusHistory $h): array => [
-                'id' => $h->id,
-                'status_from' => $h->status_from,
-                'status_from_label' => $h->status_from_label,
-                'status_to' => $h->status_to,
-                'status_to_label' => $h->status_to_label,
-                'notes' => $h->notes,
-                'actor_name' => $h->user?->name ?? 'Admin Build n Fix',
-                'created_at' => $h->created_at?->format('Y-m-d H:i:s') ?? '',
-                'time_formatted' => $h->created_at?->format('H:i') ?? '',
-                'date_formatted' => $h->created_at?->format('d M Y') ?? '',
+            'status_histories' => $this->statusHistories->map(fn (OrderStatusHistory $history): array => [
+                'id' => $history->id,
+                'status_from' => $history->status_from,
+                'status_from_label' => $history->status_from_label,
+                'status_to' => $history->status_to,
+                'status_to_label' => $history->status_to_label,
+                'notes' => $history->notes,
+                'actor_name' => $history->user?->name ?? 'Admin Build n Fix',
+                'created_at' => $history->created_at?->format('Y-m-d H:i:s') ?? '',
+                'time_formatted' => $history->created_at?->format('H:i') ?? '',
+                'date_formatted' => $history->created_at?->format('d M Y') ?? '',
             ])->values()->all(),
             'items' => $this->items->map(function (OrderItem $item): array {
                 $img = (string) ($item->product_image ?? '');

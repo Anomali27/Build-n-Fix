@@ -183,37 +183,37 @@ class OrderController extends Controller
 
         $filteredAll = $orders;
         if (trim($search) !== '') {
-            $q = strtolower(trim($search));
+            $searchKeyword = strtolower(trim($search));
             $filteredAll = array_values(array_filter(
                 $filteredAll,
-                fn (array $o): bool => str_contains(strtolower($o['order_number']), $q)
-                    || str_contains(strtolower($o['branch_name']), $q)
+                fn (array $orderItem): bool => str_contains(strtolower($orderItem['order_number']), $searchKeyword)
+                    || str_contains(strtolower($orderItem['branch_name']), $searchKeyword)
             ));
         }
 
         $completedStatuses = ['pesanan_selesai', 'order_completed', 'completed'];
 
         $filteredAll = match (strtolower($filter)) {
-            'pickup' => array_values(array_filter($filteredAll, fn (array $o): bool => $o['fulfillment_method'] === 'pickup')),
-            'delivery' => array_values(array_filter($filteredAll, fn (array $o): bool => $o['fulfillment_method'] === 'delivery')),
-            'active' => array_values(array_filter($filteredAll, fn (array $o): bool => ! in_array($o['order_status'], array_merge($completedStatuses, ['cancelled', 'dibatalkan']), true))),
-            'completed' => array_values(array_filter($filteredAll, fn (array $o): bool => in_array($o['order_status'], $completedStatuses, true))),
+            'pickup' => array_values(array_filter($filteredAll, fn (array $orderItem): bool => $orderItem['fulfillment_method'] === 'pickup')),
+            'delivery' => array_values(array_filter($filteredAll, fn (array $orderItem): bool => $orderItem['fulfillment_method'] === 'delivery')),
+            'active' => array_values(array_filter($filteredAll, fn (array $orderItem): bool => ! in_array($orderItem['order_status'], array_merge($completedStatuses, ['cancelled', 'dibatalkan']), true))),
+            'completed' => array_values(array_filter($filteredAll, fn (array $orderItem): bool => in_array($orderItem['order_status'], $completedStatuses, true))),
             default => $filteredAll,
         };
 
         $successOrders = array_values(array_filter(
             $orders,
-            fn (array $o): bool => $o['payment_status'] === 'paid'
+            fn (array $orderItem): bool => $orderItem['payment_status'] === 'paid'
         ));
 
         $trackingOrders = array_values(array_filter(
             $orders,
-            fn (array $o): bool => ! in_array($o['order_status'], array_merge($completedStatuses, ['cancelled', 'dibatalkan']), true)
+            fn (array $orderItem): bool => ! in_array($orderItem['order_status'], array_merge($completedStatuses, ['cancelled', 'dibatalkan']), true)
         ));
 
         $historyOrders = array_values(array_filter(
             $orders,
-            fn (array $o): bool => in_array($o['order_status'], $completedStatuses, true)
+            fn (array $orderItem): bool => in_array($orderItem['order_status'], $completedStatuses, true)
         ));
 
         return [
